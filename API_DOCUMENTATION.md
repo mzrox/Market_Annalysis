@@ -2,7 +2,7 @@
 
 ## Base URL
 ```
-http://localhost:8000
+http://localhost:8001
 ```
 
 ## Authentication
@@ -31,7 +31,7 @@ Analyzes a project title and uploaded proposal file to determine market potentia
 
 **Request Example:**
 ```bash
-curl -X POST "http://localhost:8000/analyze" \
+curl -X POST "http://localhost:8001/analyze" \
   -F "title=AI-Powered Healthcare System" \
   -F "proposal=@proposal.pdf"
 ```
@@ -41,7 +41,19 @@ curl -X POST "http://localhost:8000/analyze" \
 {
   "score": 85,
   "category": "High",
-  "details": "Based on keyword analysis and text complexity."
+  "details": "Combined keyword analysis, text complexity, and external market interest signals.",
+  "market_insights": {
+    "score_bonus": 18,
+    "keywords": [
+      {
+        "keyword": "healthcare",
+        "articles_found": 5,
+        "recency_score": 22,
+        "keyword_bonus": 18
+      }
+    ],
+    "notes": "Market interest derived from DuckDuckGo news search results."
+  }
 }
 ```
 
@@ -69,7 +81,19 @@ Analyzes a project using direct text input instead of file upload.
 {
   "score": 85,
   "category": "High", 
-  "details": "Based on keyword analysis and text complexity."
+  "details": "Combined keyword analysis, text complexity, and external market interest signals.",
+  "market_insights": {
+    "score_bonus": 18,
+    "keywords": [
+      {
+        "keyword": "healthcare",
+        "articles_found": 5,
+        "recency_score": 22,
+        "keyword_bonus": 18
+      }
+    ],
+    "notes": "Market interest derived from DuckDuckGo news search results."
+  }
 }
 ```
 
@@ -109,7 +133,19 @@ Handles CORS preflight requests for the analyze endpoint.
 {
   "score": "integer (0-100)",
   "category": "string (High|Medium|Low)",
-  "details": "string"
+  "details": "string",
+  "market_insights": {
+    "score_bonus": "integer (0-30)",
+    "keywords": [
+      {
+        "keyword": "string",
+        "articles_found": "integer",
+        "recency_score": "integer",
+        "keyword_bonus": "integer"
+      }
+    ],
+    "notes": "string"
+  }
 }
 ```
 
@@ -141,7 +177,13 @@ Projects are scored based on the presence of market-relevant keywords:
 - Higher complexity generally indicates more sophisticated projects
 - Contributes up to 20 additional points to the score
 
-### 3. Scoring Scale
+### 3. External Market Signals
+- Extracts dominant keywords from the submission
+- Performs a DuckDuckGo news search for each keyword
+- Awards up to 30 bonus points based on article volume and freshness
+- Includes the keyword-level insights in the API response
+
+### 4. Scoring Scale
 - **Final Score Range:** 0-100 points
 - **High Market Potential:** 80-100 points
 - **Medium Market Potential:** 60-79 points  
@@ -212,7 +254,7 @@ import requests
 # Analyze with file upload
 files = {'proposal': open('proposal.pdf', 'rb')}
 data = {'title': 'AI Healthcare System'}
-response = requests.post('http://localhost:8000/analyze', files=files, data=data)
+response = requests.post('http://localhost:8001/analyze', files=files, data=data)
 result = response.json()
 print(f"Score: {result['score']}, Category: {result['category']}")
 
@@ -221,7 +263,7 @@ payload = {
     "title": "AI Healthcare System",
     "proposal_text": "This project develops AI for medical diagnosis..."
 }
-response = requests.post('http://localhost:8000/analyze_text', json=payload)
+response = requests.post('http://localhost:8001/analyze_text', json=payload)
 result = response.json()
 print(f"Score: {result['score']}, Category: {result['category']}")
 ```

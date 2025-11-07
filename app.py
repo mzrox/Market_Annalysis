@@ -6,10 +6,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from transformers import DistilBertTokenizer, DistilBertModel
 import torch
 import re
-from typing import Dict
+from typing import Dict, List
 from pydantic import BaseModel
 from pathlib import Path
 import logging
+from collections import Counter
+from datetime import datetime, timezone
+
+from dateutil import parser as dateparser
+from duckduckgo_search import DDGS
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -46,6 +51,72 @@ MARKET_KEYWORDS = {
     'low': ['basic', 'simple', 'traditional']
 }
 
+STOPWORDS = {
+    'the', 'and', 'for', 'with', 'that', 'from', 'this', 'using', 'your', 'project', 'analysis', 'system',
+    'will', 'into', 'into', 'into', 'their', 'them', 'have', 'been', 'development', 'application', 'based',
+    'design', 'solutions', 'technology', 'approach', 'students', 'final', 'year', 'proposed', 'proposal',
+    'market', 'potential', 'study', 'research', 'platform', 'data', 'information', 'management', 'service'
+}
+
+
+def extract_candidate_keywords(text: str, limit: int = 5) -> List[str]:
+    """Extract frequent keywords from text for market lookup."""
+    words = re.findall(r"[a-zA-Z][a-zA-Z\-]{3,}", text.lower())
+    filtered = [word for word in words if word not in STOPWORDS]
+    if not filtered:
+        return []
+    counts = Counter(filtered)
+    return [word for word, _ in counts.most_common(limit)]
+
+
+def get_market_trend_score(keywords: List[str]) -> Dict:
+    """Estimate market interest by querying recent news articles for keywords."""
+    if not keywords:
+        return {"score_bonus": 0, "keywords": [], "notes": "No keywords available for market lookup."}
+
+    ddgs = DDGS()
+    now = datetime.now(timezone.utc)
+    insights = []
+    bonus = 0
+
+    for keyword in keywords:
+        try:
+            results = list(ddgs.news(keyword, max_results=5))
+        except Exception as exc:
+            logger.warning(f"Market lookup failed for keyword '{keyword}': {exc}")
+            results = []
+
+        result_count = len(results)
+        recency_score = 0
+        for result in results:
+            published_raw = result.get("date")
+            if not published_raw:
+                continue
+            try:
+                published = dateparser.parse(published_raw)
+                if published.tzinfo is None:
+                    published = published.replace(tzinfo=timezone.utc)
+                days_old = max((now - published).days, 0)
+                recency_score += max(0, 14 - days_old)  # fresher news -> higher score
+            except Exception:
+                continue
+
+        keyword_bonus = min(result_count * 4 + int(recency_score / 3), 20)
+        bonus += keyword_bonus
+        insights.append({
+            "keyword": keyword,
+            "articles_found": result_count,
+            "recency_score": recency_score,
+            "keyword_bonus": keyword_bonus
+        })
+
+    bonus = min(bonus, 30)
+    return {
+        "score_bonus": bonus,
+        "keywords": insights,
+        "notes": "Market interest derived from DuckDuckGo news search results."
+    }
+
 class ProjectInput(BaseModel):
     title: str
     proposal_text: str
@@ -75,10 +146,12 @@ def score_market_performance(title: str, proposal_text: str) -> Dict:
     combined_text = title + " " + proposal_text
     embedding = get_text_embedding(combined_text)
     score = 50
+    matched_keywords: List[str] = []
     for category, keywords in MARKET_KEYWORDS.items():
         for keyword in keywords:
             if re.search(rf'\b{keyword}\b', combined_text.lower()):
                 logger.info(f"Found keyword '{keyword}' in category '{category}'")
+                matched_keywords.append(keyword)
                 if category == 'high':
                     score += 20
                 elif category == 'medium':
@@ -87,10 +160,20 @@ def score_market_performance(title: str, proposal_text: str) -> Dict:
                     score -= 10
     complexity = torch.norm(embedding).item()
     score += min(int(complexity / 10), 20)
+
+    candidate_keywords = matched_keywords or extract_candidate_keywords(combined_text)
+    market_insights = get_market_trend_score(candidate_keywords)
+    score += market_insights["score_bonus"]
+
     score = max(0, min(100, score))
     category = "High" if score >= 80 else "Medium" if score >= 60 else "Low"
     logger.info(f"Final score: {score}, Category: {category}")
-    return {"score": score, "category": category, "details": "Based on keyword analysis and text complexity."}
+    return {
+        "score": score,
+        "category": category,
+        "details": "Combined keyword analysis, text complexity, and external market interest signals.",
+        "market_insights": market_insights
+    }
 
 @app.options("/analyze")
 async def options_analyze():
@@ -124,5 +207,9 @@ async def analyze_project_text(project: ProjectInput):
         return JSONResponse(content={"error": str(e)}, status_code=400)
 
 if __name__ == "__main__":
+    import os
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+
+    host = os.environ.get("HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", "8001"))
+    uvicorn.run(app, host=host, port=port)

@@ -9,6 +9,7 @@ An AI-powered web application that analyzes Final Year Project (FYP) proposals t
 - **Real-time Scoring**: Provides instant market potential scores (0-100)
 - **Category Classification**: Automatically categorizes projects as High, Medium, or Low market potential
 - **Keyword Analysis**: Evaluates projects based on trending technology keywords
+- **External Market Signals**: Fetches recent news activity for project keywords to adjust scoring
 - **Modern Web Interface**: Clean, responsive React frontend with Tailwind CSS
 - **RESTful API**: FastAPI backend with comprehensive error handling
 - **Dockerized Deployment**: Easy deployment with Docker containers
@@ -52,11 +53,11 @@ cd Market_Annalysis
 docker build -t fyp-market-analysis .
 
 # Run the container
-docker run -p 8000:8000 fyp-market-analysis
+docker run -p 8001:8001 fyp-market-analysis
 ```
 
 ### 3. Access the Application
-Open your browser and navigate to: `http://localhost:8000`
+Open your browser and navigate to: `http://localhost:8001`
 
 ## 🛠️ Local Development Setup
 
@@ -68,7 +69,7 @@ pip install -r requirements.txt
 # Run the FastAPI server
 python app.py
 # or
-uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+uvicorn app:app --host 0.0.0.0 --port 8001 --reload
 ```
 
 ### Frontend Setup
@@ -93,8 +94,9 @@ npm run build
    - **Medium Value** (+10 points): Web Development, Mobile App, Cloud Computing, Data Analytics
    - **Low Value** (-10 points): Basic, Simple, Traditional technologies
 4. **Complexity Analysis**: Evaluates text complexity using embedding norms
-5. **Final Scoring**: Combines keyword and complexity scores (0-100 scale)
-6. **Categorization**: 
+5. **Market Signal Lookup**: Searches DuckDuckGo news for dominant keywords to gauge current interest
+6. **Final Scoring**: Combines keyword, complexity, and market signals (0-100 scale)
+7. **Categorization**: 
    - **High** (80-100): Excellent market potential
    - **Medium** (60-79): Good market potential  
    - **Low** (0-59): Limited market potential
@@ -130,7 +132,7 @@ Market_Annalysis/
 The application uses default configurations but can be customized:
 
 - `HOST`: Server host (default: 0.0.0.0)
-- `PORT`: Server port (default: 8000)
+- `PORT`: Server port (default: 8001)
 
 ### Model Configuration
 - **Model**: DistilBERT base uncased

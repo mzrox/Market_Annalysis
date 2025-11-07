@@ -79,6 +79,26 @@ function App() {
             <p><strong>Score:</strong> {result.score}</p>
             <p><strong>Category:</strong> {result.category}</p>
             <p><strong>Details:</strong> {result.details}</p>
+            {result.market_insights && (
+              <div className="mt-4">
+                <h3 className="font-semibold">Market Insights</h3>
+                <p className="text-sm text-gray-700">{result.market_insights.notes}</p>
+                {result.market_insights.keywords && result.market_insights.keywords.length > 0 ? (
+                  <ul className="mt-2 space-y-1 text-sm text-gray-800">
+                    {result.market_insights.keywords.map((item) => (
+                      <li key={item.keyword} className="border rounded p-2 bg-white">
+                        <span className="block font-medium text-gray-900">{item.keyword}</span>
+                        <span>Articles found: {item.articles_found}</span>
+                        <span className="block">Recency score: {item.recency_score}</span>
+                        <span className="block">Keyword bonus: {item.keyword_bonus}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-gray-600">No external signals were available.</p>
+                )}
+              </div>
+            )}
           </div>
         )}
         {error && (

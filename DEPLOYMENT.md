@@ -23,11 +23,11 @@ This guide provides comprehensive instructions for deploying the FYP Market Anal
    docker build -t fyp-market-analysis .
    
    # Run the container
-   docker run -d -p 8000:8000 --name fyp-analysis fyp-market-analysis
+   docker run -d -p 8001:8001 --name fyp-analysis fyp-market-analysis
    ```
 
 3. **Access the Application**
-   Open your browser and go to: `http://localhost:8000`
+   Open your browser and go to: `http://localhost:8001`
 
 ### Docker Compose (Optional)
 
@@ -40,10 +40,10 @@ services:
   fyp-analysis:
     build: .
     ports:
-      - "8000:8000"
+      - "8001:8001"
     environment:
       - HOST=0.0.0.0
-      - PORT=8000
+      - PORT=8001
     restart: unless-stopped
     volumes:
       - ./logs:/app/logs  # Optional: for persistent logging
@@ -88,7 +88,7 @@ docker-compose up -d
          "image": "<account-id>.dkr.ecr.us-west-2.amazonaws.com/fyp-market-analysis:latest",
          "portMappings": [
            {
-             "containerPort": 8000,
+            "containerPort": 8001,
              "protocol": "tcp"
            }
          ],
@@ -134,7 +134,7 @@ docker-compose up -d
    git clone https://github.com/mzrox/Market_Annalysis.git
    cd Market_Annalysis
    docker build -t fyp-market-analysis .
-   docker run -d -p 80:8000 --restart unless-stopped fyp-market-analysis
+   docker run -d -p 80:8001 --restart unless-stopped fyp-market-analysis
    ```
 
 ### Google Cloud Platform (GCP)
@@ -242,7 +242,7 @@ docker-compose up -d
    User=fyp-user
    WorkingDirectory=/opt/fyp-market-analysis
    Environment=PATH=/opt/fyp-market-analysis/venv/bin
-   ExecStart=/opt/fyp-market-analysis/venv/bin/uvicorn app:app --host 0.0.0.0 --port 8000
+   ExecStart=/opt/fyp-market-analysis/venv/bin/uvicorn app:app --host 0.0.0.0 --port 8001
    Restart=always
    RestartSec=10
    
@@ -257,8 +257,8 @@ docker-compose up -d
        listen 80;
        server_name your-domain.com;
        
-       location / {
-           proxy_pass http://127.0.0.1:8000;
+      location / {
+          proxy_pass http://127.0.0.1:8001;
            proxy_set_header Host $host;
            proxy_set_header X-Real-IP $remote_addr;
            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -362,7 +362,7 @@ logging.basicConfig(
 Add to Dockerfile:
 ```dockerfile
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:8000/health || exit 1
+  CMD curl -f http://localhost:8001/health || exit 1
 ```
 
 ## 🔧 Performance Optimization
@@ -372,7 +372,7 @@ HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
 1. **Use Gunicorn for Production**
    ```bash
    pip install gunicorn
-   gunicorn app:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
+gunicorn app:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8001
    ```
 
 2. **Enable Caching**
@@ -407,8 +407,8 @@ docker build --no-cache -t fyp-market-analysis .
 
 **Port Already in Use**
 ```bash
-# Find and kill process using port 8000
-sudo lsof -i :8000
+# Find and kill process using port 8001
+sudo lsof -i :8001
 sudo kill -9 <PID>
 ```
 
